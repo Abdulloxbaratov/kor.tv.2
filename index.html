@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KoʻrTV — video sayt</title>
+<meta name="claude:search" content="Video sayt namunasi: videolarni qidirish, turkum bo‘yicha saralash va o‘z qurilmangizdan video qo‘shib ko‘rish. Binafsha rangli, sodda dizayn.">
+<style>
+:root{--bg:#f4f2fb;--card:#fff;--ink:#1c1636;--mut:#665f85;--ac:#5b34d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141024;--card:#221c3a;--ink:#f1eefc;--mut:#aca4cc;--ac:#7650ee}}
+:root[data-theme="dark"]{--bg:#141024;--card:#221c3a;--ink:#f1eefc;--mut:#aca4cc;--ac:#7650ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header,main{max-width:1080px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header b{font-size:24px;color:var(--ac);margin-right:auto}
+input[type=search]{flex:1 1 220px;padding:11px 16px;border-radius:10px;border:1px solid var(--mut);background:var(--card);color:var(--ink);font:inherit}
+button,.add{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:var(--card);color:var(--ink)}
+.add,button.on{background:var(--ac);color:#fff}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#file:focus+.add{outline:3px solid var(--ink)}
+#cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.v{padding:0;text-align:left;overflow:hidden;border-radius:14px}
+.t{aspect-ratio:16/9;display:grid;place-items:center;font-size:52px}
+.i{padding:10px 14px 14px}
+.i small{display:block;color:var(--mut)}
+#player{display:none;margin-bottom:22px}
+#screen{aspect-ratio:16/9;background:#000;color:#fff;border-radius:14px;display:grid;place-items:center;text-align:center;overflow:hidden}
+video{width:100%;height:100%}
+</style>
+</head>
+<body>
+<header>
+<b>KoʻrTV</b>
+<input type="search" id="q" placeholder="Video qidirish" aria-label="Video qidirish">
+<input type="file" id="file" accept="video/*"><label class="add" for="file">Video qo‘shish</label>
+</header>
+<main>
+<section id="player"><div id="screen"></div><h2 id="name"></h2><button id="like"></button> <button id="close">Yopish</button></section>
+<div id="cats"></div>
+<div id="grid"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const vids=[
+['Toshkent bo‘ylab sayr','Sayohat','🏙️','#7ea6e0'],
+['Uyda osh tayyorlash','Oshxona','🍚','#e8b25c'],
+['JavaScript asoslari','Ta’lim','💻','#8c7ae6'],
+['Tog‘larga sayohat','Sayohat','⛰️','#6fbf9a'],
+['Ingliz tili: 1-dars','Ta’lim','📘','#e58aa8'],
+['Somsa siri','Oshxona','🥟','#d99568']
+].map(([t,c,e,b])=>({t,c,e,b,like:false}));
+let cat='Hammasi',cur;
+function draw(){
+ $('cats').replaceChildren(...['Hammasi',...new Set(vids.map(v=>v.c))].map(c=>{
+  const b=document.createElement('button');b.textContent=c;b.className=c===cat?'on':'';
+  b.onclick=()=>{cat=c;draw()};return b}));
+ const q=$('q').value.toLowerCase();
+ const list=vids.filter(v=>(cat==='Hammasi'||v.c===cat)&&v.t.toLowerCase().includes(q));
+ $('grid').replaceChildren(...list.map(v=>{
+  const b=document.createElement('button');b.className='v';
+  b.innerHTML='<div class="t"></div><div class="i"><strong></strong><small></small></div>';
+  b.querySelector('.t').textContent=v.e;b.querySelector('.t').style.background=v.b;
+  b.querySelector('strong').textContent=v.t;b.querySelector('small').textContent=v.c;
+  b.onclick=()=>play(v);return b}));
+ if(!list.length)$('grid').textContent='Video topilmadi. Boshqa so‘z bilan qidiring.';
+}
+function liked(){$('like').textContent=cur.like?'👍 Yoqdi':'👍 Yoqtirish';$('like').className=cur.like?'on':''}
+function play(v){
+ cur=v;$('player').style.display='block';$('name').textContent=v.t;
+ if(v.src){const el=document.createElement('video');el.src=v.src;el.controls=true;el.autoplay=true;$('screen').replaceChildren(el)}
+ else $('screen').textContent='Bu namuna. Haqiqiy video ko‘rish uchun “Video qo‘shish” tugmasini bosing.';
+ liked();scrollTo(0,0)}
+$('like').onclick=()=>{cur.like=!cur.like;liked()};
+$('close').onclick=()=>{$('screen').replaceChildren();$('player').style.display='none'};
+$('q').oninput=draw;
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;
+ const v={t:f.name,c:'Mening videolarim',e:'🎬',b:'#a99be8',src:URL.createObjectURL(f),like:false};
+ vids.unshift(v);cat='Hammasi';$('q').value='';draw();play(v);e.target.value=''};
+draw();
+</script>
+</body>
+</html>
